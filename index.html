@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>MovieMatchLite</title>
+<style>
+    body { 
+        font-family: Arial, sans-serif; 
+        background: #fafafa; 
+        margin: 0;
+        padding: 0;
+        text-align: center;
+    }
+    h1 { margin-top: 70px; font-size: 48px; }
+    .container { max-width: 900px; margin: auto; padding: 20px; }
+
+    button {
+        padding: 12px 25px;
+        font-size: 17px;
+        border: none;
+        border-radius: 6px;
+        background: #4A90E2;
+        color: white;
+        cursor: pointer;
+        margin: 10px;
+    }
+    button:hover { background: #357ac6; }
+
+    .hidden { display: none; }
+
+    .checkbox-group {
+        text-align: left;
+        max-width: 300px;
+        margin: 20px auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .movie-box {
+        max-width: 600px;
+        margin: 20px auto;
+        padding: 20px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        text-align: left;
+    }
+
+    .movie-title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+    .movie-desc { font-size: 17px; color: #333; white-space: pre-line; }
+
+    .result-item {
+        margin: 25px auto;
+        max-width: 600px;
+        text-align: left;
+        background: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+</style>
+</head>
+<body>
+
+<!-- ===================== START SCREEN ===================== -->
+<div id="startScreen" class="container">
+    <h1>🎬 MovieMatchLite</h1>
+    <p style="font-size:20px;">Подбор фильмов для двух пользователей</p>
+    <button onclick="goToGenres()">Начать</button>
+</div>
+
+<!-- ===================== GENRE SELECT ===================== -->
+<div id="genreScreen" class="container hidden">
+    <h2>Выберите 1–2 жанра</h2>
+
+    <div class="checkbox-group">
+        <label><input type="checkbox" value="action" onchange="limitGenres()"> Боевик</label><br><br>
+        <label><input type="checkbox" value="comedy" onchange="limitGenres()"> Комедия</label><br><br>
+        <label><input type="checkbox" value="drama" onchange="limitGenres()"> Драма</label><br><br>
+        <label><input type="checkbox" value="sci-fi" onchange="limitGenres()"> Фантастика</label><br><br>
+        <label><input type="checkbox" value="horror" onchange="limitGenres()"> Ужасы</label><br><br>
+    </div>
+
+    <button onclick="startUser(1)">Продолжить</button>
+</div>
+
+<!-- ===================== MOVIE SELECT ===================== -->
+<div id="movieScreen" class="container hidden">
+    <h2 id="userTitle"></h2>
+
+    <div id="movieBlock" class="movie-box">
+        <div id="movieTitle" class="movie-title"></div>
+        <div id="movieDesc" class="movie-desc"></div>
+    </div>
+
+    <button onclick="likeMovie()">👍 Лайк</button>
+    <button onclick="skipMovie()">➡ Пропустить</button>
+</div>
+
+<!-- ===================== RESULT SCREEN ===================== -->
+<div id="resultScreen" class="container hidden">
+    <h2>Совпавшие фильмы</h2>
+    <div id="resultList"></div>
+</div>
+
+<script>
+/* -----------------------------------------------------------
+   100 ФИЛЬМОВ (20 на каждый жанр)
+------------------------------------------------------------*/
+
+function list(arr, genre) {
+    return arr.map(i => ({...i, genre}));
+}
+
+const movies = [
+
+/* ------------ ACTION (20) ------------ */
+...list([
+{title:"Терминатор 2",desc:"Киборг защищает будущего лидера сопротивления."},
+{title:"Крепкий орешек",desc:"Полицейский один против террористов в небоскрёбе."},
+{title:"Безумный Макс: Дорога ярости",desc:"Погоня в пустыне постапокалипсиса."},
+{title:"Джон Уик",desc:"Убийца возвращается за местью."},
+{title:"Матрица",desc:"Хакер узнает, что мир — симуляция."},
+{title:"Гладиатор",desc:"Генерал становится гладиатором."},
+{title:"Рэмбо",desc:"Ветеран против коррумпированной полиции."},
+{title:"Хищник",desc:"Отряд сталкивается с инопланетным охотником."},
+{title:"Коммандо",desc:"Боец спасает похищенную дочь."},
+{title:"Скала",desc:"Команда проникает на Алькатрас."},
+{title:"Темный рыцарь",desc:"Бэтмен против Джокера."},
+{title:"Бегущий по лезвию 2049",desc:"Репликант раскрывает тайну."},
+{title:"Борн: Превосходство",desc:"Шпион ищет своё прошлое."},
+{title:"Схватка",desc:"Дуэль полицейского и грабителя."},
+{title:"Индиана Джонс",desc:"Археолог гонится за артефактом."},
+{title:"Кинг Конг",desc:"Экспедиция на остров гиганта."},
+{title:"Робокоп",desc:"Полицейский превращён в киборга."},
+{title:"Троя",desc:"Эпическая война за Елену."},
+{title:"Разрушитель",desc:"Коп и преступник в будущем."},
+{title:"Взвод",desc:"Солдат переживает ужасы войны."},
+], "action"),
+
+/* ------------ COMEDY (20) ------------ */
+...list([
+{title:"Маска",desc:"Мужчина превращается в героя с маской."},
+{title:"Тупой и еще тупее",desc:"Два друга в абсурдном приключении."},
+{title:"Один дома",desc:"Мальчик защищает дом от грабителей."},
+{title:"Люди в черном",desc:"Агенты охраняют Землю от инопланетян."},
+{title:"Мистер Бин",desc:"Комичные неудачи Бина."},
+{title:"Мы – Миллеры",desc:"Фальшивая семья для поездки."},
+{title:"Суперперцы",desc:"Подростки хотят попасть на вечеринку."},
+{title:"Реальные упыри",desc:"Вампиры-соседи в документалке."},
+{title:"Мальчишник в Вегасе",desc:"Поиск потерянного жениха."},
+{title:"Поймай меня, если сможешь",desc:"Аферист и агент ФБР."},
+{title:"Большой Лебовски",desc:"«Чувак» ищет украденный ковёр."},
+{title:"Славные парни",desc:"Два неудачника-детектива."},
+{title:"Зверополис",desc:"Кролик-полицейский и лис расследуют дело."},
+{title:"Охотники за привидениями",desc:"Учёные ловят призраков."},
+{title:"Диктатор",desc:"Сатирическое приключение тирана."},
+{title:"Свадебный разгром",desc:"Хаос на подготовке к свадьбе."},
+{title:"Американский пирог",desc:"Подростки в поиске приключений."},
+{title:"Пингвины мистера Поппера",desc:"Мужчина получает пингвинов."},
+{title:"Лжец, лжец",desc:"Адвокат не может лгать."},
+{title:"Тренер Картер",desc:"Комедийная драма о команде."},
+], "comedy"),
+
+/* ------------ DRAMA (20) ------------ */
+...list([
+{title:"Форрест Гамп",desc:"История необычного человека."},
+{title:"1+1",desc:"Аристократ и его помощник."},
+{title:"Зеленая миля",desc:"Заключенный с даром."},
+{title:"Побег из Шоушенка",desc:"Побег из тюрьмы мечты."},
+{title:"Игры разума",desc:"Гений борется с болезнью."},
+{title:"Остров проклятых",desc:"Детектив в психбольнице."},
+{title:"Ла-ла Ленд",desc:"Мечтатели в Голливуде."},
+{title:"Малышка на миллион",desc:"Спортсменка и её тренер."},
+{title:"Дорога",desc:"Отец и сын после катастрофы."},
+{title:"Список Шиндлера",desc:"Спасение людей во время войны."},
+{title:"Гран Торино",desc:"Старик защищает соседей."},
+{title:"Невидимая сторона",desc:"Женщина помогает подростку."},
+{title:"Король говорит!",desc:"Король преодолевает страх."},
+{title:"Происхождение",desc:"Учёный исследует сознание."},
+{title:"Авиатор",desc:"История Ховарда Хьюза."},
+{title:"Манчестер у моря",desc:"Мужчина возвращается домой."},
+{title:"Бойцовский клуб",desc:"Подпольный бойцовский клуб."},
+{title:"Легенда №17",desc:"История хокеиста Харламова."},
+{title:"Далласский клуб покупателей",desc:"Больной борется с системой."},
+{title:"Город Бога",desc:"Жизнь в бразильских фавелах."},
+], "drama"),
+
+/* ------------ SCI-FI (20) ------------ */
+...list([
+{title:"Интерстеллар",desc:"Поиск нового дома для людей."},
+{title:"Марсианин",desc:"Выживание на Марсе."},
+{title:"Дюна",desc:"Борьба за планету песков."},
+{title:"Начало",desc:"Вторжение в чужие сны."},
+{title:"Аватар",desc:"Человек среди на'ви."},
+{title:"Гравитация",desc:"Астронавты в космосе."},
+{title:"Прибытие",desc:"Лингвист контактирует с инопланетянами."},
+{title:"Бегущий по лезвию",desc:"Охотник за репликантами."},
+{title:"Прометей",desc:"Поиск создателей человечества."},
+{title:"Звёздные войны",desc:"Космическая сага."},
+{title:"Армагеддон",desc:"Команда буров спасает Землю."},
+{title:"Солярис",desc:"Контакт с живой планетой."},
+{title:"Она",desc:"Мужчина влюбляется в ИИ."},
+{title:"Экс-машина",desc:"Опасная проверка ИИ."},
+{title:"Обливион",desc:"Техник раскрывает правду о Земле."},
+{title:"Контакт",desc:"Сигнал из космоса меняет всё."},
+{title:"Пиксели",desc:"Игра становится реальностью."},
+{title:"Грань будущего",desc:"Временная петля войны."},
+{title:"Луна 2112",desc:"Работник базы встречает двойника."},
+{title:"Сфера",desc:"Исследование загадочного объекта."},
+], "sci-fi"),
+
+/* ------------ HORROR (20) ------------ */
+...list([
+{title:"Чужой",desc:"Экипаж сталкивается с монстром."},
+{title:"Астрал",desc:"Душа ребёнка похищена."},
+{title:"Заклятие",desc:"Экзорцисты помогают семье."},
+{title:"Пила",desc:"Смертельные игры маньяка."},
+{title:"Сияние",desc:"Отель сводит людей с ума."},
+{title:"Ведьма",desc:"Семью преследует зло."},
+{title:"Тихое место",desc:"Монстры реагируют на звук."},
+{title:"Оно",desc:"Клоун-демон охотится на детей."},
+{title:"Сплит",desc:"Многоликий похититель."},
+{title:"Паранормальное явление",desc:"Странности в доме."},
+{title:"Хэллоуин",desc:"Маньяк возвращается."},
+{title:"Поворот не туда",desc:"Мутанты в лесу."},
+{title:"Кошмар на улице Вязов",desc:"Демон приходит во сне."},
+{title:"Восставший из ада",desc:"Открытие мира демонов."},
+{title:"Кольцо",desc:"Запись убивает через 7 дней."},
+{title:"Птичий короб",desc:"Нельзя смотреть наружу."},
+{title:"Сайлент Хилл",desc:"Мистический город."},
+{title:"Не дыши",desc:"Грабители против ветерана."},
+{title:"Другие",desc:"Дом хранит тайну."},
+{title:"Бабадук",desc:"Существо из книги оживает."},
+], "horror"),
+
+];
+
+/* ------------------ ОГРАНИЧЕНИЕ ЖАНРОВ ------------------- */
+function limitGenres() {
+    const boxes = [...document.querySelectorAll("#genreScreen input")];
+    const checked = boxes.filter(b => b.checked);
+
+    boxes.forEach(b => {
+        if (checked.length >= 2 && !b.checked) b.disabled = true;
+        else b.disabled = false;
+    });
+}
+
+/* ------------------ Логика ------------------- */
+
+let selectedGenres = [];
+let filteredMovies = [];
+let currentIndex = 0;
+let currentUser = 1;
+
+let likesUser1 = [];
+let likesUser2 = [];
+
+function goToGenres() {
+    document.getElementById("startScreen").classList.add("hidden");
+    document.getElementById("genreScreen").classList.remove("hidden");
+}
+
+function startUser(user) {
+    if (user === 1) {
+        const boxes = [...document.querySelectorAll("#genreScreen input:checked")];
+        if (boxes.length === 0) return alert("Выберите хотя бы 1 жанр.");
+
+        selectedGenres = boxes.map(b => b.value);
+
+        filteredMovies = movies.filter(m => selectedGenres.includes(m.genre));
+    }
+
+    document.getElementById("genreScreen").classList.add("hidden");
+    document.getElementById("movieScreen").classList.remove("hidden");
+
+    currentUser = user;
+    currentIndex = 0;
+
+    document.getElementById("userTitle").innerText =
+        `Пользователь ${user}: оценивайте фильмы (всего ${filteredMovies.length})`;
+
+    showMovie();
+}
+
+function showMovie() {
+    if (currentIndex >= filteredMovies.length) {
+        finishUser();
+        return;
+    }
+    const m = filteredMovies[currentIndex];
+    document.getElementById("movieTitle").innerText = m.title;
+    document.getElementById("movieDesc").innerText = m.desc;
+}
+
+function likeMovie() {
+    const m = filteredMovies[currentIndex];
+    if (currentUser === 1) likesUser1.push(m.title);
+    else likesUser2.push(m.title);
+
+    nextMovie();
+}
+
+function skipMovie() {
+    nextMovie();
+}
+
+function nextMovie() {
+    currentIndex++;
+    showMovie();
+}
+
+function finishUser() {
+    if (currentUser === 1) startUser(2);
+    else showResults();
+}
+
+function showResults() {
+    document.getElementById("movieScreen").classList.add("hidden");
+    document.getElementById("resultScreen").classList.remove("hidden");
+
+    const result = likesUser1.filter(x => likesUser2.includes(x));
+    const div = document.getElementById("resultList");
+    div.innerHTML = "";
+
+    if (result.length === 0) {
+        div.innerHTML = "<p>Совпадений нет 😢</p>";
+        return;
+    }
+
+    result.forEach(title => {
+        const movie = movies.find(m => m.title === title);
+        div.innerHTML += `
+            <div class="result-item">
+                <strong>${movie.title}</strong><br><br>
+                ${movie.desc}
+            </div>
+        `;
+    });
+}
+</script>
+
+</body>
+</html>
